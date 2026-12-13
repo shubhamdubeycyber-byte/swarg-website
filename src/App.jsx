@@ -117,6 +117,17 @@ function App() {
 
   const closeMenu = () => setMenuOpen(false);
 
+  // Logo / "back to the beginning": always land at the very top of the home page.
+  const goHome = (event) => {
+    event.preventDefault();
+    setMenuOpen(false);
+    setLightbox(null);
+    if (window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    window.dispatchEvent(new Event("swarg:scroll-top"));
+  };
+
   useEffect(() => {
     if (lightbox === null) return undefined;
     const root = document.documentElement;
@@ -182,7 +193,7 @@ function App() {
           className="brand"
           href="#home"
           aria-label="SWARG — back to top"
-          onClick={closeMenu}
+          onClick={goHome}
         >
           <span className="brand-name">SWARG</span>
           <span className="brand-mark" aria-hidden="true">®</span>
@@ -694,7 +705,7 @@ function App() {
 
           <div className="contact-bottomline">
             <span>SWARG® — PRIVATE RESIDENCES</span>
-            <a href="#home">BACK TO THE BEGINNING ↑</a>
+            <a href="#home" onClick={goHome}>BACK TO THE BEGINNING ↑</a>
           </div>
         </section>
       </main>
@@ -741,7 +752,7 @@ function App() {
       )}
 
       <footer className="site-footer">
-        <a className="brand footer-brand" href="#home" aria-label="SWARG — back to top">
+        <a className="brand footer-brand" href="#home" aria-label="SWARG — back to top" onClick={goHome}>
           <span className="brand-name">SWARG</span>
           <span className="brand-mark" aria-hidden="true">®</span>
         </a>

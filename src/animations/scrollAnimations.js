@@ -76,6 +76,11 @@ export function initializeAnimations() {
     );
   };
 
+  const handleScrollTop = () => {
+    if (lenis) lenis.scrollTo(0, { duration: 1.4 });
+    else window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  window.addEventListener("swarg:scroll-top", handleScrollTop);
   const handleMenuOpen = () => lenis?.stop();
   const handleMenuClose = () => lenis?.start();
 
@@ -297,6 +302,7 @@ export function initializeAnimations() {
     context.revert();
     observer?.disconnect();
 
+    window.removeEventListener("swarg:scroll-top", handleScrollTop);
     window.removeEventListener("swarg:menu-open", handleMenuOpen);
     window.removeEventListener("swarg:menu-close", handleMenuClose);
     window.removeEventListener("load", refresh);
