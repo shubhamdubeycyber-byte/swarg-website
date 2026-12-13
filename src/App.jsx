@@ -3,9 +3,18 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Home,
+  Leaf,
   Menu,
+  ShieldCheck,
+  Sparkles,
+  Sun,
   X,
 } from "lucide-react";
+import { FORM_ENDPOINT, CONTACT_EMAIL, FORM_MODE } from "./config";
 import { initializeAnimations } from "./animations/scrollAnimations";
 import { IMG } from "./images";
 
@@ -26,16 +35,40 @@ function Photo({ img, alt = "", ...rest }) {
   );
 }
 
+const HIGHLIGHTS = [
+  { icon: Leaf, title: "Rooted in nature", text: "Landscape is designed in, not added on — greenery frames every view." },
+  { icon: Sun, title: "Shaped by light", text: "Openings follow the sun so each day moves through the rooms." },
+  { icon: Home, title: "Honest materials", text: "Warm stone, timber and texture chosen to age with grace." },
+  { icon: Compass, title: "Considered planning", text: "Proportion and flow that give every space room to breathe." },
+  { icon: ShieldCheck, title: "Privacy & calm", text: "A quiet setting where the outside world stays a little further away." },
+  { icon: Sparkles, title: "Finished with care", text: "Detail at every scale, from the facade to the handle in your hand." },
+];
+
+const GALLERY = [
+  { img: IMG.hero, alt: "The residence set within its tropical landscape", caption: "THE RESIDENCE" },
+  { img: IMG.g1, alt: "Open kitchen with natural materials", caption: "KITCHEN" },
+  { img: IMG.interior, alt: "Calm interior with natural materials", caption: "INTERIORS" },
+  { img: IMG.facade, alt: "Sculptural facade in warm natural stone", caption: "FACADE" },
+  { img: IMG.g2, alt: "Quiet bedroom with soft daylight", caption: "BEDROOM" },
+  { img: IMG.g3, alt: "Terrace at dusk", caption: "TERRACE" },
+  { img: IMG.s1, alt: "The residence from the garden", caption: "GARDEN" },
+  { img: IMG.s2, alt: "Landscape and architecture together", caption: "SURROUNDINGS" },
+];
+
 const navigation = [
   { label: "THE VISION", href: "#philosophy" },
   { label: "ARCHITECTURE", href: "#architecture" },
   { label: "LIVING", href: "#living" },
   { label: "SURROUNDINGS", href: "#surroundings" },
+  { label: "GALLERY", href: "#gallery" },
 ];
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [formSending, setFormSending] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [lightbox, setLightbox] = useState(null);
   const menuToggleRef = useRef(null);
 
   useEffect(() => initializeAnimations(), []);
@@ -84,8 +117,55 @@ function App() {
 
   const closeMenu = () => setMenuOpen(false);
 
-  const handleContactSubmit = (event) => {
+  useEffect(() => {
+    if (lightbox === null) return undefined;
+    const root = document.documentElement;
+    root.classList.add("swarg-menu-open");
+    document.body.classList.add("swarg-menu-open");
+    window.dispatchEvent(new Event("swarg:menu-open"));
+
+    const handleKey = (event) => {
+      if (event.key === "Escape") setLightbox(null);
+      if (event.key === "ArrowRight") setLightbox((i) => (i + 1) % GALLERY.length);
+      if (event.key === "ArrowLeft") setLightbox((i) => (i - 1 + GALLERY.length) % GALLERY.length);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      root.classList.remove("swarg-menu-open");
+      document.body.classList.remove("swarg-menu-open");
+      window.dispatchEvent(new Event("swarg:menu-close"));
+    };
+  }, [lightbox]);
+
+  const handleContactSubmit = async (event) => {
     event.preventDefault();
+    const form = event.currentTarget;
+    const data = Object.fromEntries(new FormData(form).entries());
+    setFormError("");
+
+    if (FORM_MODE === "endpoint") {
+      setFormSending(true);
+      try {
+        const res = await fetch(FORM_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(data),
+        });
+        if (!res.ok) throw new Error("bad status");
+        setFormSubmitted(true);
+      } catch {
+        setFormError("We couldn't send your enquiry just now. Please try again in a moment.");
+      } finally {
+        setFormSending(false);
+      }
+      return;
+    }
+
+    if (FORM_MODE === "mailto") {
+      const body = `Name: ${data.name}\nEmail: ${data.email}\nPhone: ${data.phone || "-"}\nInterest: ${data.interest}\n\n${data.message}`;
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("SWARG enquiry — " + data.name)}&body=${encodeURIComponent(body)}`;
+    }
     setFormSubmitted(true);
   };
 
@@ -336,14 +416,7 @@ function App() {
 
             <div className="living-aside">
               <figure className="living-interior image-reveal" data-reveal>
-                <img
-                  src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80"
-                  alt="Calm contemporary residence interior with natural materials"
-                  width="1200"
-                  height="800"
-                  loading="lazy"
-                  decoding="async"
-                />
+                <Photo img={IMG.interior} alt="Calm contemporary residence interior with natural materials" />
                 <figcaption>02 / INTERIORS</figcaption>
               </figure>
               <div className="living-aside-copy" data-reveal>
@@ -450,6 +523,55 @@ function App() {
           </div>
         </section>
 
+        <section className="highlights section-shell" id="highlights" aria-labelledby="highlights-title">
+          <div className="section-meta" data-reveal>
+            <span className="section-number">·</span>
+            <span className="section-meta-line" />
+            <span>AT A GLANCE</span>
+          </div>
+          <h2 className="display-heading" id="highlights-title" data-reveal>
+            Quiet details,
+            <br />
+            <em>carefully made.</em>
+          </h2>
+          <ul className="highlight-grid">
+            {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
+              <li className="highlight-item" key={title} data-reveal>
+                <Icon size={26} strokeWidth={1.2} aria-hidden="true" />
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="gallery section-shell" id="gallery" aria-labelledby="gallery-title">
+          <div className="section-meta" data-reveal>
+            <span className="section-number">·</span>
+            <span className="section-meta-line" />
+            <span>THE GALLERY</span>
+          </div>
+          <h2 className="display-heading" id="gallery-title" data-reveal>
+            A closer
+            <br />
+            <em>look.</em>
+          </h2>
+          <div className="gallery-grid">
+            {GALLERY.map((item, i) => (
+              <button
+                key={item.caption}
+                type="button"
+                className="gallery-tile"
+                onClick={() => setLightbox(i)}
+                aria-label={`Open image: ${item.alt}`}
+              >
+                <Photo img={item.img} alt={item.alt} />
+                <span>{item.caption}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
         <section className="contact" id="contact" aria-labelledby="contact-title">
           <div className="contact-topline">
             <span>06 / THE INVITATION</span>
@@ -477,10 +599,11 @@ function App() {
             {formSubmitted ? (
               <div className="contact-success" role="status" aria-live="polite">
                 <span className="eyebrow">THANK YOU</span>
-                <h3>Your message is ready.</h3>
+                <h3>{FORM_MODE === "demo" ? "Your message is ready." : "Thank you — we'll be in touch."}</h3>
                 <p>
-                  This demonstration form has validated your details, but it
-                  is not connected to an email service or database yet.
+                  {FORM_MODE === "endpoint" && "Your enquiry has been sent. A member of the SWARG team will reply personally."}
+                  {FORM_MODE === "mailto" && "Your email app should now be open with your enquiry — just press send."}
+                  {FORM_MODE === "demo" && "This demonstration form has validated your details, but it is not connected to an email service yet."}
                 </p>
                 <button
                   className="contact-submit"
@@ -558,10 +681,11 @@ function App() {
                   />
                 </label>
 
+                {formError && <p className="form-error" role="alert">{formError}</p>}
                 <div className="form-footer">
-                  <span>DEMO FORM · NOT YET CONNECTED TO EMAIL</span>
-                  <button className="contact-submit" type="submit">
-                    SEND ENQUIRY <ArrowUpRight size={16} aria-hidden="true" />
+                  <span>{FORM_MODE === "demo" ? "DEMO FORM · NOT YET CONNECTED TO EMAIL" : "YOUR DETAILS ARE USED ONLY TO REPLY"}</span>
+                  <button className="contact-submit" type="submit" disabled={formSending}>
+                    {formSending ? "SENDING…" : "SEND ENQUIRY"} <ArrowUpRight size={16} aria-hidden="true" />
                   </button>
                 </div>
               </form>
@@ -574,6 +698,47 @@ function App() {
           </div>
         </section>
       </main>
+
+      {lightbox !== null && (
+        <div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Image gallery"
+          onClick={() => setLightbox(null)}
+        >
+          <button className="lightbox-close" type="button" aria-label="Close gallery" onClick={() => setLightbox(null)}>
+            <X size={22} />
+          </button>
+          <button
+            className="lightbox-nav prev"
+            type="button"
+            aria-label="Previous image"
+            onClick={(e) => { e.stopPropagation(); setLightbox((i) => (i - 1 + GALLERY.length) % GALLERY.length); }}
+          >
+            <ChevronLeft size={26} />
+          </button>
+          <figure onClick={(e) => e.stopPropagation()}>
+            <Photo
+              img={{ ...GALLERY[lightbox].img, src: GALLERY[lightbox].img.src.replace(/w=\d+/, "w=2000") }}
+              alt={GALLERY[lightbox].alt}
+              loading="eager"
+            />
+            <figcaption>
+              <span>{GALLERY[lightbox].caption}</span>
+              <span>{String(lightbox + 1).padStart(2, "0")} / {String(GALLERY.length).padStart(2, "0")}</span>
+            </figcaption>
+          </figure>
+          <button
+            className="lightbox-nav next"
+            type="button"
+            aria-label="Next image"
+            onClick={(e) => { e.stopPropagation(); setLightbox((i) => (i + 1) % GALLERY.length); }}
+          >
+            <ChevronRight size={26} />
+          </button>
+        </div>
+      )}
 
       <footer className="site-footer">
         <a className="brand footer-brand" href="#home" aria-label="SWARG — back to top">

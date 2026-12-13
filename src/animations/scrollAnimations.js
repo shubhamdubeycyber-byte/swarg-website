@@ -276,7 +276,7 @@ export function initializeAnimations() {
         once: true,
       },
     });
-  }, document.querySelector("main"));
+  }, document.body);
 
   const refresh = () => {
     ScrollTrigger.refresh();
