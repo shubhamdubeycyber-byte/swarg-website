@@ -1,0 +1,3 @@
+Optimized SWARG image assets:
+- architecture-detail.webp — wide residence exterior used in the hero and selected editorial image areas.
+- residence-exterior.webp — architectural facade detail used in the architecture section.
